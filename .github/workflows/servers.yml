@@ -1,0 +1,31 @@
+name: Update VPNGate Servers
+
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch VPNGate List
+        run: |
+          mkdir -p out
+          curl -fsSL --retry 3 "https://www.vpngate.net/api/iphone/" -o out/servers.csv
+          test -s out/servers.csv
+
+      - name: Publish to servers branch
+        working-directory: out
+        run: |
+          git init
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b servers
+          git add servers.csv
+          git commit -m "Update VPNGate servers"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push --force origin servers
